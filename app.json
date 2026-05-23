@@ -1,0 +1,332 @@
+{
+  "id": "com.athom.skytechnerds.who-is-here",
+  "version": "1.0.0",
+  "platformVersion": "2.0.0",
+  "compatibilityLabel": ">=2.5.0",
+  "name": {
+    "en": "Who Is Here",
+    "de": "Wer ist da"
+  },
+  "description": {
+    "en": "Person detection helpers + automation triggers — like Home Assistant's who-is-home",
+    "de": "Personen-Erkennungshelfer + Automation-Trigger — inspiriert von Home Assistants who-is-home"
+  },
+  "category": ["utility", "automation"],
+  "permissions": [
+    "homey:device:read",
+    "homey:flow:read",
+    "homey:flow:write",
+    "homey:settings:read",
+    "homey:settings:write"
+  ],
+  "settings": [
+    {
+      "id": "global_refresh_interval",
+      "type": "number",
+      "label": {
+        "en": "Refresh Interval (seconds)",
+        "de": "Aktualisierungsintervall (Sekunden)"
+      },
+      "default": 15,
+      "min": 5,
+      "max": 300
+    },
+    {
+      "id": "zones",
+      "type": "string",
+      "label": {
+        "en": "Zone Configuration (JSON)",
+        "de": "Zonen-Konfiguration (JSON)"
+      },
+      "default": "[]",
+      "hint": {
+        "en": "Advanced — use the Zone Setup flow instead",
+        "de": "Fortgeschritten — nutze stattdessen den Zonen-Setup Flow"
+      }
+    }
+  ],
+  "drivers": [
+    {
+      "id": "zone-presence",
+      "name": {
+        "en": "Zone Presence",
+        "de": "Zonen-Anwesenheit"
+      },
+      "class": "sensor",
+      "capabilities": [
+        "who_is_here",
+        "who_is_here_reason"
+      ],
+      "pair": [
+        {
+          "id": "list_zones",
+          "instructions": {
+            "en": "Select the Homey zone to track",
+            "de": "Wähle die Homey-Zone, die getrackt werden soll"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "id": "zone_id",
+          "type": "string",
+          "label": { "en": "Zone ID", "de": "Zonen-ID" },
+          "required": true
+        },
+        {
+          "id": "zone_name",
+          "type": "string",
+          "label": { "en": "Zone Name", "de": "Zonenname" }
+        },
+        {
+          "id": "tracked_persons",
+          "type": "string",
+          "label": { "en": "Tracked Persons (JSON array of device IDs)", "de": "Getrackte Personen (JSON Array von Geräte-IDs)" },
+          "default": "[]"
+        }
+      ]
+    },
+    {
+      "id": "person-tracker",
+      "name": {
+        "en": "Person Tracker",
+        "de": "Personen-Tracker"
+      },
+      "class": "sensor",
+      "capabilities": [
+        "person_present",
+        "person_device_id",
+        "person_last_seen"
+      ],
+      "pair": [
+        {
+          "id": "select_person",
+          "instructions": {
+            "en": "Select the device that represents this person",
+            "de": "Wähle das Gerät, das diese Person repräsentiert"
+          }
+        }
+      ],
+      "settings": [
+        {
+          "id": "person_name",
+          "type": "string",
+          "label": { "en": "Person Name", "de": "Personenname" },
+          "required": true
+        },
+        {
+          "id": "device_id",
+          "type": "string",
+          "label": { "en": "Tracking Device ID", "de": "Tracking-Geräte-ID" },
+          "required": true
+        },
+        {
+          "id": "zone_id",
+          "type": "string",
+          "label": { "en": "Primary Zone ID", "de": "Primäre Zonen-ID" }
+        },
+        {
+          "id": "presence_timeout",
+          "type": "number",
+          "label": { "en": "Presence Timeout (seconds)", "de": "Anwesenheits-Timeout (Sekunden)" },
+          "default": 120,
+          "min": 30,
+          "max": 3600
+        }
+      ]
+    }
+  ],
+  "flow": {
+    "triggers": [
+      {
+        "id": "person_arrived",
+        "title": {
+          "en": "Person arrived in zone",
+          "de": "Person kommt in Zone an"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          },
+          {
+            "type": "string",
+            "name": "person_name",
+            "label": { "en": "Person", "de": "Person" }
+          }
+        ]
+      },
+      {
+        "id": "person_left",
+        "title": {
+          "en": "Person left zone",
+          "de": "Person verlässt Zone"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          },
+          {
+            "type": "string",
+            "name": "person_name",
+            "label": { "en": "Person", "de": "Person" }
+          }
+        ]
+      },
+      {
+        "id": "someone_arrived",
+        "title": {
+          "en": "Someone arrived in zone",
+          "de": "Jemand kommt in Zone an"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          }
+        ]
+      },
+      {
+        "id": "zone_became_empty",
+        "title": {
+          "en": "Zone became empty",
+          "de": "Zone wird leer"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          }
+        ]
+      },
+      {
+        "id": "specific_person_in_zone",
+        "title": {
+          "en": "Person is in zone",
+          "de": "Person ist in Zone"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          },
+          {
+            "type": "string",
+            "name": "person_name",
+            "label": { "en": "Person Name", "de": "Personenname" }
+          }
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "zone_is_occupied",
+        "title": {
+          "en": "Zone is occupied",
+          "de": "Zone ist besetzt"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          }
+        ]
+      },
+      {
+        "id": "person_is_in_zone",
+        "title": {
+          "en": "Person is in zone",
+          "de": "Person ist in Zone"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          },
+          {
+            "type": "string",
+            "name": "person_name",
+            "label": { "en": "Person Name", "de": "Personenname" }
+          }
+        ]
+      },
+      {
+        "id": "who_is_here_is",
+        "title": {
+          "en": "Who is here equals",
+          "de": "Wer ist hier gleich"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          },
+          {
+            "type": "string",
+            "name": "person_name",
+            "label": { "en": "Person", "de": "Person" }
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "set_zone_presence",
+        "title": {
+          "en": "Set zone presence",
+          "de": "Zonen-Anwesenheit setzen"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          },
+          {
+            "type": "string",
+            "name": "person_name",
+            "label": { "en": "Person", "de": "Person" }
+          }
+        ]
+      },
+      {
+        "id": "clear_zone_presence",
+        "title": {
+          "en": "Clear zone presence",
+          "de": "Zonen-Anwesenheit löschen"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "zone",
+            "label": { "en": "Zone", "de": "Zone" },
+            "filter": "driver_id=zone-presence"
+          }
+        ]
+      }
+    ]
+  },
+  "locales": ["en", "de"],
+  "images": {
+    "large": "assets/images/icon.svg",
+    "small": "assets/images/icon.svg"
+  }
+}

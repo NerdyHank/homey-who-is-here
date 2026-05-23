@@ -1,0 +1,17 @@
+{
+  "name": "homey-who-is-here",
+  "version": "1.0.0",
+  "description": "Person detection helpers for Homey — like HA's who-is-home sensor",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"No tests configured\"",
+    "lint": "homey lint"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "homey": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
